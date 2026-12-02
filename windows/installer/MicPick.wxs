@@ -1,0 +1,266 @@
+<!--
+  MicPick MSI (WiX 5). Build with scripts\build-installer.ps1.
+  Variables: Version, BinDir, DriverDir; SignedDriver (defined) = Microsoft-signed driver package.
+
+  Wizard:  new install   Welcome > Folder > Driver > Install > Finish
+           older version Welcome > Update > Finish   (keeps the install folder)
+  Finish page: start now, start with Windows, desktop shortcut, Start menu shortcuts (per user, applied by micpick.exe "setup" command).
+           same version  Welcome > Repair / Remove
+  Command line: ENABLETESTMODE=1 turns on Windows test mode for the test-signed driver (restart required).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="MicPick" Manufacturer="MicPick" Version="$(Version)"
+           UpgradeCode="8F3C2B1A-6D4E-4C7B-9A2F-1E5D7C3B9A40" Scope="perMachine">
+    <!-- Rebuilds of the same version also upgrade (each build has a new ProductCode). -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of MicPick is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Launch Condition="VersionNT64 AND VersionNT >= 603" Message="MicPick requires 64-bit Windows 10 or later." />
+
+    <!-- ICE50: an advertised icon id must carry the key file's extension; the exe embeds the icon. -->
+    <Icon Id="MicPickIcon.exe" SourceFile="$(BinDir)\micpick.exe" />
+    <Property Id="ARPPRODUCTICON" Value="MicPickIcon.exe" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- Finish-page choices (checkboxes). -->
+    <Property Id="STARTMENUSHORTCUT" Value="1" Secure="yes" />
+    <Property Id="DESKTOPSHORTCUT" Value="1" Secure="yes" />
+    <Property Id="ENABLETESTMODE" Secure="yes" />
+    <Property Id="LAUNCHAPP" Value="1" />
+
+    <!-- Machine state shown on the driver page. -->
+    <Property Id="SECUREBOOT">
+      <RegistrySearch Root="HKLM" Key="SYSTEM\CurrentControlSet\Control\SecureBoot\State" Name="UEFISecureBootEnabled" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="BOOTOPTIONS">
+      <RegistrySearch Root="HKLM" Key="SYSTEM\CurrentControlSet\Control" Name="SystemStartOptions" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="TESTSIGNING" Value="1" After="AppSearch" Sequence="both" Condition="BOOTOPTIONS ~&gt;&lt; &quot;TESTSIGNING&quot;" />
+
+    <!-- Previous install (for updates): keep its folder. -->
+    <Property Id="PREVINSTALLDIR">
+      <RegistrySearch Root="HKLM" Key="Software\MicPick" Name="InstallDir" Type="raw" Bitness="always64" />
+    </Property>
+
+    <SetProperty Id="INSTALLFOLDER" Action="SetPrevInstallDir" Value="[PREVINSTALLDIR]" After="AppSearch" Sequence="both"
+                 Condition="WIX_UPGRADE_DETECTED AND PREVINSTALLDIR" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="MicPick">
+        <Directory Id="DRIVERDIR" Name="driver" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="MicPickExe" Source="$(BinDir)\micpick.exe" KeyPath="yes" />
+        <RegistryValue Root="HKLM" Key="Software\MicPick" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" />
+      </Component>
+      <Component>
+        <File Id="DriverSetupExe" Source="$(BinDir)\micpick-driver-setup.exe" />
+      </Component>
+      <Component>
+        <File Id="UninstallExe" Source="$(BinDir)\uninstall.exe" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="DriverFiles" Directory="DRIVERDIR">
+      <Component><File Source="$(DriverDir)\micpickvad.sys" /></Component>
+      <Component><File Source="$(DriverDir)\micpickvad.inf" /></Component>
+      <Component><File Source="$(DriverDir)\micpickvad.cat" /></Component>
+<?ifndef SignedDriver ?>
+      <Component><File Id="TestCert" Source="$(DriverDir)\micpick-test.cer" /></Component>
+<?endif?>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="MicPick">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="DriverFiles" />
+    </Feature>
+
+    <!-- ===== Elevated, hidden command lines (WixQuietExec64) ===== -->
+<?ifndef SignedDriver ?>
+    <SetProperty Id="CA_TrustRoot" Before="CA_TrustRoot" Sequence="execute"
+                 Value="&quot;[System64Folder]certutil.exe&quot; -f -addstore Root &quot;[DRIVERDIR]micpick-test.cer&quot;" />
+    <CustomAction Id="CA_TrustRoot" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="CA_TrustPublisher" Before="CA_TrustPublisher" Sequence="execute"
+                 Value="&quot;[System64Folder]certutil.exe&quot; -f -addstore TrustedPublisher &quot;[DRIVERDIR]micpick-test.cer&quot;" />
+    <CustomAction Id="CA_TrustPublisher" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="CA_TestMode" Before="CA_TestMode" Sequence="execute"
+                 Value="&quot;[System64Folder]bcdedit.exe&quot; /set testsigning on" />
+    <CustomAction Id="CA_TestMode" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="CA_UntrustRoot" Before="CA_UntrustRoot" Sequence="execute"
+                 Value="&quot;[System64Folder]certutil.exe&quot; -delstore Root &quot;MicPick Test&quot;" />
+    <CustomAction Id="CA_UntrustRoot" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <SetProperty Id="CA_UntrustPublisher" Before="CA_UntrustPublisher" Sequence="execute"
+                 Value="&quot;[System64Folder]certutil.exe&quot; -delstore TrustedPublisher &quot;MicPick Test&quot;" />
+    <CustomAction Id="CA_UntrustPublisher" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+<?endif?>
+    <SetProperty Id="CA_InstallDriver" Before="CA_InstallDriver" Sequence="execute"
+                 Value="&quot;[#DriverSetupExe]&quot; install &quot;[DRIVERDIR]micpickvad.inf&quot;" />
+    <CustomAction Id="CA_InstallDriver" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="CA_RemoveDriver" Before="CA_RemoveDriver" Sequence="execute"
+                 Value="&quot;[#DriverSetupExe]&quot; uninstall" />
+    <CustomAction Id="CA_RemoveDriver" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec64" Execute="deferred" Impersonate="no" Return="ignore" />
+    <!-- Per-user actions (run as the signed-in user, not elevated). -->
+    <CustomAction Id="CA_Cleanup" FileRef="MicPickExe" ExeCommand="--cleanup" Execute="immediate" Return="ignore" />
+    <CustomAction Id="CA_ApplyChoices" FileRef="MicPickExe" Execute="immediate" Return="ignore"
+                  ExeCommand="--setup desktop=[DESKTOPSHORTCUT] startmenu=[STARTMENUSHORTCUT] autostart=[AUTOSTART]" />
+    <Property Id="WixShellExecTarget" Value="[#MicPickExe]" />
+    <CustomAction Id="CA_LaunchApp" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />
+
+    <InstallExecuteSequence>
+<?ifndef SignedDriver ?>
+      <Custom Action="CA_TrustRoot" After="InstallFiles" Condition="NOT REMOVE" />
+      <Custom Action="CA_TrustPublisher" After="CA_TrustRoot" Condition="NOT REMOVE" />
+      <Custom Action="CA_InstallDriver" After="CA_TrustPublisher" Condition="NOT REMOVE" />
+      <Custom Action="CA_TestMode" After="CA_InstallDriver" Condition="NOT REMOVE AND ENABLETESTMODE = 1" />
+      <ScheduleReboot After="InstallFinalize" Condition="NOT REMOVE AND ENABLETESTMODE = 1" />
+<?else?>
+      <Custom Action="CA_InstallDriver" After="InstallFiles" Condition="NOT REMOVE" />
+<?endif?>
+      <!-- Full uninstall only (an upgrade keeps the device; the new package updates the driver). -->
+      <Custom Action="CA_Cleanup" Before="RemoveFiles" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="CA_RemoveDriver" Before="RemoveFiles" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+<?ifndef SignedDriver ?>
+      <Custom Action="CA_UntrustRoot" After="CA_RemoveDriver" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="CA_UntrustPublisher" After="CA_UntrustRoot" Condition="REMOVE = &quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+<?endif?>
+    </InstallExecuteSequence>
+
+    <!-- ===== Wizard ===== -->
+    <SetProperty Id="DRIVERSTATUS" Action="SetDriverStatusSecureBoot" After="SetTESTSIGNING" Sequence="ui" Condition="SECUREBOOT = &quot;#1&quot;"
+                 Value="Secure Boot is on. This build's driver is test-signed, so Windows will not load it until Secure Boot is turned off and test mode is on. MicPick itself installs and works; the virtual microphone appears once the driver can load." />
+    <SetProperty Id="DRIVERSTATUS" Action="SetDriverStatusTestMode" After="SetDriverStatusSecureBoot" Sequence="ui" Condition="SECUREBOOT &lt;&gt; &quot;#1&quot; AND NOT TESTSIGNING"
+                 Value="Windows test mode is off. Select the option below so Windows can load this test-signed driver (restart required)." />
+    <SetProperty Id="DRIVERSTATUS" Action="SetDriverStatusReady" After="SetDriverStatusTestMode" Sequence="ui" Condition="TESTSIGNING"
+                 Value="Windows test mode is on: the driver will load right away." />
+
+    <UI Id="MicPickUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="8" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="InstallDir" />
+      <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+      <ProgressText Action="CA_InstallDriver" Message="Installing the MicPick virtual microphone driver" />
+
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+      <DialogRef Id="InstallDirDlg" />
+      <DialogRef Id="InvalidDirDlg" />
+      <DialogRef Id="VerifyReadyDlg" />
+      <DialogRef Id="MaintenanceWelcomeDlg" />
+      <DialogRef Id="MaintenanceTypeDlg" />
+
+      <!-- Driver page -->
+      <Dialog Id="DriverDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Virtual microphone driver" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="Setup will install the MicPick audio driver." />
+        <Control Id="About" Type="Text" X="20" Y="56" Width="330" Height="42" NoPrefix="yes" Text="The driver adds &quot;MicPick Microphone&quot; to Windows (Settings &gt; System &gt; Sound &gt; Input), so Discord, Zoom, Teams, OBS and other apps can use your phone as a microphone." />
+        <Control Id="Status" Type="Text" X="20" Y="104" Width="330" Height="56" NoPrefix="yes" Text="[DRIVERSTATUS]" />
+<?ifndef SignedDriver ?>
+        <Control Id="TestMode" Type="CheckBox" X="20" Y="168" Width="330" Height="17" Property="ENABLETESTMODE" CheckBoxValue="1"
+                 Text="Enable Windows &amp;test mode (restart required)" DisableCondition="SECUREBOOT = &quot;#1&quot; OR TESTSIGNING" />
+<?endif?>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- Update page (an older MicPick is installed) -->
+      <Dialog Id="UpdateDlg" Width="370" Height="270" Title="!(loc.InstallDirDlg_Title)">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="!(loc.InstallDirDlgBannerBitmap)" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="200" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Update MicPick" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes" NoPrefix="yes" Text="An earlier version of MicPick is installed." />
+        <Control Id="Text" Type="Text" X="20" Y="60" Width="330" Height="60" NoPrefix="yes"
+                 Text="Setup will update MicPick to version [ProductVersion] in [INSTALLFOLDER]. Your settings are kept and the virtual microphone driver is updated.&#13;&#10;&#13;&#10;Click Update to continue." />
+        <Control Id="Back" Type="PushButton" X="156" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)" />
+        <Control Id="Update" Type="PushButton" X="212" Y="243" Width="80" Height="17" Default="yes" ElevationShield="yes" Text="&amp;Update">
+          <Publish Event="EndDialog" Value="Return" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+      </Dialog>
+
+      <!-- Finish page -->
+      <Dialog Id="MicPickExitDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+          <Publish Event="DoAction" Value="CA_ApplyChoices" Condition="NOT REMOVE" />
+          <Publish Event="DoAction" Value="CA_LaunchApp" Condition="LAUNCHAPP = 1 AND NOT REMOVE" />
+          <Publish Event="EndDialog" Value="Return" Order="999" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUICancel)" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogTitle)" />
+        <Control Id="Description" Type="Text" X="135" Y="70" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogDescription)" />
+        <Control Id="Launch" Type="CheckBox" X="135" Y="120" Width="220" Height="17" Property="LAUNCHAPP" CheckBoxValue="1"
+                 Text="&amp;Run MicPick now" HideCondition="REMOVE = &quot;ALL&quot;" />
+        <Control Id="Autostart" Type="CheckBox" X="135" Y="140" Width="220" Height="17" Property="AUTOSTART" CheckBoxValue="1"
+                 Text="Run MicPick when &amp;Windows starts" HideCondition="REMOVE = &quot;ALL&quot;" />
+        <Control Id="Desktop" Type="CheckBox" X="135" Y="160" Width="220" Height="17" Property="DESKTOPSHORTCUT" CheckBoxValue="1"
+                 Text="Create a &amp;desktop shortcut" HideCondition="REMOVE = &quot;ALL&quot;" />
+        <Control Id="StartMenu" Type="CheckBox" X="135" Y="180" Width="220" Height="17" Property="STARTMENUSHORTCUT" CheckBoxValue="1"
+                 Text="Add to the &amp;Start menu (with Uninstall)" HideCondition="REMOVE = &quot;ALL&quot;" />
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="MicPickExitDlg" OnExit="success" />
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="MicPickExitDlg" OnExit="success" />
+      </AdminUISequence>
+
+      <!-- Flow -->
+      <Publish Dialog="BrowseDlg" Control="OK" Event="DoAction" Value="WixUIValidatePath_$(sys.BUILDARCHSHORT)" Order="3" Condition="NOT WIXUI_DONTVALIDATEPATH" />
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4" Condition="NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID&lt;&gt;&quot;1&quot;" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="UpdateDlg" Condition="NOT Installed AND WIX_UPGRADE_DETECTED" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="WixUIValidatePath_$(sys.BUILDARCHSHORT)" Order="2" Condition="NOT WIXUI_DONTVALIDATEPATH" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SpawnDialog" Value="InvalidDirDlg" Order="3" Condition="NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID&lt;&gt;&quot;1&quot;" />
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="DriverDlg" Order="4" Condition="WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID=&quot;1&quot;" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1" />
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2" />
+
+      <Publish Dialog="DriverDlg" Control="Back" Event="NewDialog" Value="InstallDirDlg" />
+      <Publish Dialog="DriverDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="UpdateDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="DriverDlg" Order="1" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(sys.SOURCEFILEDIR)..\res\installer-banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(sys.SOURCEFILEDIR)..\res\installer-dialog.bmp" />
+  </Package>
+</Wix>

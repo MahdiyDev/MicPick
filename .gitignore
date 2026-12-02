@@ -1,0 +1,24 @@
+# Build output
+windows/build/
+windows/driver/build/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+dist/
+*.wixpdb
+
+# Local machine config
+android/local.properties
+.idea/
+.vs/
+.vscode/
+*.user
+
+# Signing keys and secrets — never commit
+*.jks
+*.keystore
+*.pfx
+keystore.properties
+
+*.log

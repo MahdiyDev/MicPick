@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MicPick</string>
+
+    <!-- notification -->
+    <string name="notif_channel">Microphone session</string>
+    <string name="notif_connecting">Connecting to %1$s…</string>
+    <string name="notif_ready">Connected to %1$s — microphone off</string>
+    <string name="notif_streaming">Streaming microphone to %1$s</string>
+    <string name="notif_reconnecting">Connection to %1$s lost — reconnecting…</string>
+    <string name="notif_idle">Not connected</string>
+    <string name="mic_start">Start mic</string>
+    <string name="mic_stop">Stop mic</string>
+    <string name="disconnect">Disconnect</string>
+
+    <!-- navigation -->
+    <string name="screen_settings">Settings</string>
+    <string name="screen_permissions">Permissions</string>
+    <string name="screen_about">About</string>
+    <string name="back">Back</string>
+    <string name="tutorial">Tutorial</string>
+
+    <!-- main -->
+    <string name="perm_needed">Permissions needed</string>
+    <string name="perm_bt_needed">Bluetooth access is required to connect to your PC.</string>
+    <string name="perm_mic_needed">Microphone access is required to stream audio.</string>
+    <string name="grant">Grant</string>
+    <string name="details">Details</string>
+    <string name="no_devices_need_perm">Grant Bluetooth permission to list paired devices.</string>
+    <string name="no_devices">No paired devices. Pair your PC in Android Bluetooth settings, then return here.</string>
+    <string name="open_bt_settings">Open Bluetooth settings</string>
+    <string name="connect">Connect</string>
+    <string name="audio_quality">Audio quality</string>
+    <string name="test_mode_note">Test mode: sending a synthetic tone instead of the microphone.</string>
+    <string name="status_idle">Not connected</string>
+    <string name="status_connecting">Connecting to %1$s…</string>
+    <string name="status_handshaking">Handshaking…</string>
+    <string name="status_ready">Connected — microphone off</string>
+    <string name="status_streaming">Streaming</string>
+    <string name="status_reconnect">Connection lost — retrying in %1$s s (attempt %2$d)</string>
+    <string name="pc_label">PC: %1$s</string>
+    <string name="device_computer">computer</string>
+    <string name="mic_btn_start">START\nMIC</string>
+    <string name="mic_btn_stop">STOP\nMIC</string>
+    <string name="mic_btn_waiting">MIC ON\n(waiting)</string>
+    <string name="level_fmt">peak %1$.1f dBFS · rms %2$.1f dBFS</string>
+
+    <!-- statistics -->
+    <string name="stat_format">Format</string>
+    <string name="stat_format_value">PCM16 %1$d Hz mono, %2$.1f ms packets</string>
+    <string name="stat_send_rate">Measured send rate</string>
+    <string name="stat_sent_dropped">Packets sent / dropped</string>
+    <string name="stat_rtt">Round-trip time</string>
+    <string name="stat_pc_recv_lost">PC received / lost</string>
+    <string name="stat_latency">Capture→PC latency (measured)</string>
+    <string name="stats_rssi_note">Android does not report Bluetooth signal strength for connected devices; send rate, round-trip time and drops show the link quality.</string>
+
+    <!-- settings -->
+    <string name="settings_language">Language</string>
+    <string name="lang_system">System default</string>
+    <string name="settings_sample_rate">Sample rate</string>
+    <string name="settings_rate_auto_note">Auto uses the quality profile\'s rate (Low latency/Balanced: 24 kHz, High quality: 48 kHz).</string>
+    <string name="rate_auto">Auto</string>
+    <string name="settings_source">Microphone processing</string>
+    <string name="settings_synthetic">Synthetic test signal</string>
+    <string name="settings_synthetic_note">Send a 440 Hz tone with a 1 kHz beep every second instead of the microphone.</string>
+    <string name="settings_background">Background operation</string>
+    <string name="battery_ok">Battery optimisation is disabled for MicPick.</string>
+    <string name="battery_warn">Battery optimisation may stop streaming with the screen off on some phones.</string>
+    <string name="allow_background">Allow running in background</string>
+    <string name="manage_permissions">Manage permissions</string>
+
+    <!-- permissions -->
+    <string name="perm_bt_title">Nearby devices (Bluetooth)</string>
+    <string name="perm_bt_why">Connect to your paired PC.</string>
+    <string name="perm_mic_title">Microphone</string>
+    <string name="perm_mic_why">Capture audio to send to the PC.</string>
+    <string name="perm_notif_title">Notifications</string>
+    <string name="perm_notif_why">Show the ongoing session notification.</string>
+    <string name="perm_battery_title">Unrestricted battery</string>
+    <string name="perm_battery_why">Keep streaming with the screen off.</string>
+    <string name="grant_missing">Grant missing permissions</string>
+    <string name="open_app_settings">Open app settings</string>
+    <string name="perm_denied_note">If a permission was denied permanently, enable it in app settings.</string>
+    <string name="granted">Granted</string>
+    <string name="missing">Missing</string>
+
+    <!-- about -->
+    <string name="about_tagline">Use your phone as a wireless microphone for your Windows PC.</string>
+    <string name="about_bt_only">• Bluetooth Classic (RFCOMM) only: no Wi-Fi, no internet, no account, no cloud.</string>
+    <string name="about_protocol">• Protocol version %1$d, service UUID %2$s.</string>
+    <string name="about_audio">• Audio: 16-bit PCM, mono, 16 / 24 / 44.1 / 48 kHz.</string>
+    <string name="about_requires">Requires the MicPick app running on the PC and the phone paired with the PC.</string>
+
+    <!-- profiles and sources -->
+    <string name="profile_low">Low latency</string>
+    <string name="profile_balanced">Balanced</string>
+    <string name="profile_high">High quality</string>
+    <string name="source_vr">Natural voice (recommended)</string>
+    <string name="source_mic">Phone default (vendor processing)</string>
+    <string name="source_comm">Voice call (echo cancel + noise suppression)</string>
+    <string name="source_unprocessed">Unprocessed (raw)</string>
+    <string name="source_camcorder">Camcorder</string>
+
+    <!-- tutorial -->
+    <string name="tut_step">Step %1$d of %2$d</string>
+    <string name="tut_next">Next</string>
+    <string name="tut_skip">Skip</string>
+    <string name="tut_finish">Finish</string>
+    <string name="tut_welcome_title">Welcome to MicPick</string>
+    <string name="tut_welcome_text">Your phone will become a wireless microphone for your PC over Bluetooth. A few short steps.</string>
+    <string name="tut_perm_title">Allow access</string>
+    <string name="tut_perm_text">Tap \"Grant\" and allow Nearby devices (Bluetooth) and Microphone.</string>
+    <string name="tut_pair_title">Pair the phone with the PC</string>
+    <string name="tut_pair_text">Tap \"Open Bluetooth settings\", find your PC and pair it. Then come back here.</string>
+    <string name="tut_pc_title">Open MicPick on the PC</string>
+    <string name="tut_pc_text">Start the MicPick app on your Windows PC. It shows \"Waiting for your phone\". Then tap Next.</string>
+    <string name="tut_select_title">Choose your PC</string>
+    <string name="tut_select_text">Tap your PC in the \"Choose your PC\" list.</string>
+    <string name="tut_connect_title">Connect</string>
+    <string name="tut_connect_text">Tap the \"Connect\" button and wait until the status is green.</string>
+    <string name="tut_mic_title">Turn on the microphone</string>
+    <string name="tut_mic_text">Tap the big \"START MIC\" button. Speak — the ring around it moves.</string>
+    <string name="tut_done_title">All set!</string>
+    <string name="tut_done_text">On the PC, choose \"MicPick Microphone\" as the microphone in Discord, Zoom, OBS or Windows sound settings. You can replay this tutorial with the ? button.</string>
+    <string name="input_title">Input</string>
+    <string name="input_mic">Microphone</string>
+    <string name="input_device">Phone audio</string>
+    <string name="input_both">Both</string>
+    <string name="input_mic_desc">Your voice, through the phone microphone.</string>
+    <string name="input_device_desc">Sound playing on the phone: music, videos, games.</string>
+    <string name="input_both_desc">Your voice and the phone\'s sound, sent as two channels at 16 kHz.</string>
+    <string name="input_device_note">Android asks for permission each time. Calls and apps that block recording are not captured.</string>
+    <string name="device_audio_android10">Phone audio needs Android 10 or newer.</string>
+    <string name="device_audio_needs_consent">Phone audio needs your permission. Open MicPick and start the mic.</string>
+    <string name="device_audio_denied">Phone audio was not allowed.</string>
+    <string name="choose_pc">Choose your PC</string>
+    <string name="hint_tap_start">Tap to start</string>
+    <string name="hint_connect_first">Connect to a PC first</string>
+    <string name="hint_live">Live on %1$s</string>
+    <string name="volume_mic">Microphone volume</string>
+    <string name="volume_device">Phone audio volume</string>
+</resources>

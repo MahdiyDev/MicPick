@@ -1,0 +1,101 @@
+;
+; micpickvad.inf — MicPick virtual microphone (PortCls WaveRT, capture only)
+; Root-enumerated: install with  devcon install micpickvad.inf ROOT\MicPickVAD
+;
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = MEDIA
+ClassGuid   = {4d36e96c-e325-11ce-bfc1-08002be10318}
+Provider    = %ProviderName%
+DriverVer   = 11/29/2026,0.3.0.0
+CatalogFile = micpickvad.cat
+PnpLockdown = 1
+
+[Manufacturer]
+%MfgName% = MicPick, NTamd64.10.0...16299
+
+[MicPick.NTamd64.10.0...16299]
+%MicPickVAD.DeviceDesc% = MicPickVAD, ROOT\MicPickVAD
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+micpickvad.sys = 1
+
+[DestinationDirs]
+MicPickVAD.CopyList = 13
+
+[MicPickVAD.CopyList]
+micpickvad.sys
+
+;---------------------------------------------------------------------------------------------
+[MicPickVAD.NT]
+Include = ks.inf, wdmaudio.inf
+Needs   = KS.Registration, WDMAUDIO.Registration
+CopyFiles = MicPickVAD.CopyList
+AddReg  = MicPickVAD.AddReg
+
+[MicPickVAD.AddReg]
+HKR,,AssociatedFilters,,"wdmaud,redbook"
+HKR,,Driver,,micpickvad.sys
+HKR,Drivers,SubClasses,,"wave,mixer"
+HKR,Drivers\wave\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\mixer\wdmaud.drv,Driver,,wdmaud.drv
+HKR,Drivers\wave\wdmaud.drv,Description,,%MicPickVAD.DeviceDesc%
+HKR,Drivers\mixer\wdmaud.drv,Description,,%MicPickVAD.DeviceDesc%
+; Friendly name for the microphone pin (Name GUID in topology.cpp)
+HKLM,%MediaCategories%\%MicPickPinNameGuid%,Name,,%MicPickMicName%
+
+[MicPickVAD.NT.Interfaces]
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_Wave%,     MicPickVAD.I.Wave
+AddInterface = %KSCATEGORY_REALTIME%, %KSNAME_Wave%,     MicPickVAD.I.Wave
+AddInterface = %KSCATEGORY_CAPTURE%,  %KSNAME_Wave%,     MicPickVAD.I.Wave
+AddInterface = %KSCATEGORY_AUDIO%,    %KSNAME_Topology%, MicPickVAD.I.Topo
+AddInterface = %KSCATEGORY_TOPOLOGY%, %KSNAME_Topology%, MicPickVAD.I.Topo
+
+[MicPickVAD.I.Wave]
+AddReg = MicPickVAD.I.Wave.AddReg
+
+[MicPickVAD.I.Wave.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%MicPickVAD.Wave.Name%
+
+[MicPickVAD.I.Topo]
+AddReg = MicPickVAD.I.Topo.AddReg
+
+[MicPickVAD.I.Topo.AddReg]
+HKR,,CLSID,,%Proxy.CLSID%
+HKR,,FriendlyName,,%MicPickVAD.Topo.Name%
+
+[MicPickVAD.NT.Services]
+AddService = MicPickVAD, 0x00000002, MicPickVAD.Service
+
+[MicPickVAD.Service]
+DisplayName   = %MicPickVAD.SvcDesc%
+ServiceType   = 1   ; SERVICE_KERNEL_DRIVER
+StartType     = 3   ; SERVICE_DEMAND_START
+ErrorControl  = 1   ; SERVICE_ERROR_NORMAL
+ServiceBinary = %13%\micpickvad.sys
+
+;---------------------------------------------------------------------------------------------
+[Strings]
+ProviderName          = "MicPick"
+MfgName               = "MicPick"
+DiskName              = "MicPick Virtual Microphone Disk"
+MicPickVAD.DeviceDesc = "MicPick Virtual Audio Device"
+MicPickVAD.SvcDesc    = "MicPick Virtual Microphone Driver"
+MicPickVAD.Wave.Name  = "MicPick Wave"
+MicPickVAD.Topo.Name  = "MicPick Topology"
+MicPickMicName        = "MicPick Microphone"
+MicPickPinNameGuid    = "{D7A3C2A1-5B6E-4F1D-8C9A-0E3B7F2A6D41}"
+
+MediaCategories       = "SYSTEM\CurrentControlSet\Control\MediaCategories"
+KSCATEGORY_AUDIO      = "{6994AD04-93EF-11D0-A3CC-00A0C9223196}"
+KSCATEGORY_CAPTURE    = "{65E8773D-8F56-11D0-A3B9-00A0C9223196}"
+KSCATEGORY_REALTIME   = "{EB115FFC-10C8-4964-831D-6DCB02E6F23F}"
+KSCATEGORY_TOPOLOGY   = "{DDA54A40-1E4C-11D1-A050-405705C10000}"
+Proxy.CLSID           = "{17CCA71B-ECD7-11D0-B908-00A0C9223196}"
+KSNAME_Wave           = "Wave"
+KSNAME_Topology       = "Topology"
